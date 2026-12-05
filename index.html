@@ -1,1 +1,328 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BloxAI, l'assistant Roblox</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{--bg:#14161b;--side:#1a1d24;--panel:#1f232b;--line:#2d323d;--text:#e9eaee;--muted:#8b92a3;--accent:#2d9cff;--ink:#04192e;--user:#262b36;--code:#0e1014;--danger:#ef7b7b}
+:root.light{--bg:#f4f5f8;--side:#fff;--panel:#fff;--line:#dcdfe6;--text:#1d2129;--muted:#6a7183;--accent:#0a74da;--ink:#fff;--user:#e8ebf2;--code:#eef0f5}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:15.5px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:flex;height:100%}
 
+aside{width:272px;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;flex-shrink:0}
+.brand{display:flex;align-items:center;gap:10px;padding:16px 16px 12px}
+.cube{width:26px;height:26px;background:var(--accent);border-radius:6px;transform:rotate(12deg);display:grid;place-items:center}
+.cube i{width:9px;height:9px;background:var(--side);border-radius:2px}
+.brand b{font-size:1.15rem;letter-spacing:-.01em}
+.btn{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:.86rem;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.main{background:var(--accent);color:var(--ink);border-color:var(--accent);font-weight:600}
+#newc{margin:0 12px 10px;padding:9px}
+#list{flex:1;overflow-y:auto;padding:0 8px}
+.item{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:.9rem}
+.item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item:hover,.item.on{background:var(--panel)}
+.item.on{box-shadow:inset 3px 0 var(--accent)}
+.item button{background:none;border:none;color:var(--muted);cursor:pointer;opacity:0;font-size:1rem}
+.item:hover button,.item.on button{opacity:1}
+.item button:hover{color:var(--danger)}
+.nolist{color:var(--muted);font-size:.85rem;padding:8px 12px}
+.acct{padding:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;font-size:.85rem}
+.acct .row{display:flex;align-items:center;gap:8px}
+.acct img{border-radius:50%}
+
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+header .sp{flex:1}
+#menu{display:none}
+select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:.88rem}
+#chat{flex:1;overflow-y:auto;padding:24px 16px}
+.wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.empty{margin-top:7vh}
+.empty h2{font-size:1.8rem;letter-spacing:-.02em;margin-bottom:6px}
+.empty p{color:var(--muted);margin-bottom:20px;max-width:520px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left}
+.card:hover{border-color:var(--accent)}
+.card b{display:block;margin-bottom:2px}
+.card small{color:var(--muted)}
+
+.msg{display:flex;flex-direction:column;gap:4px}
+.msg.user{align-items:flex-end}
+.bubble{overflow-wrap:anywhere;max-width:100%}
+.user .bubble{background:var(--user);padding:10px 14px;border-radius:14px;max-width:85%;white-space:pre-wrap}
+.bubble p,.bubble ul,.bubble h4{margin:0 0 .7em}.bubble>:last-child{margin-bottom:0}
+.bubble ul{padding-left:1.3em}
+.bubble code{background:var(--code);padding:1px 5px;border-radius:5px;font:.87em ui-monospace,Consolas,monospace}
+.bubble pre{background:var(--code);border:1px solid var(--line);border-radius:10px;margin:.7em 0;overflow:hidden}
+.bar{display:flex;align-items:center;gap:12px;padding:5px 12px;border-bottom:1px solid var(--line);font-size:.78rem;color:var(--muted)}
+.bar span{flex:1}
+.bar button,.tools button{background:none;border:none;color:var(--accent);cursor:pointer;font-size:.8rem}
+.bubble pre code{display:block;padding:12px;overflow-x:auto;background:none;white-space:pre;font-size:.84rem;line-height:1.5}
+.tools{display:flex;gap:14px}.tools button{color:var(--muted)}.tools button:hover{color:var(--accent)}
+.dots span{display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:var(--muted);animation:b 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.err{color:var(--danger)}
+
+footer{padding:8px 16px 14px}
+.box{max-width:780px;margin:0 auto;display:flex;align-items:flex-end;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px}
+.box:focus-within{border-color:var(--accent)}
+textarea{flex:1;background:none;border:none;resize:none;max-height:170px;padding:7px 4px;outline:none!important}
+.ic{width:38px;height:38px;border-radius:10px;border:none;background:none;cursor:pointer;font-size:1.15rem;color:var(--muted)}
+.ic:hover{color:var(--accent)}
+#send{background:var(--accent);color:var(--ink);font-weight:700}
+#send:disabled{opacity:.4;cursor:not-allowed}
+#file{max-width:780px;margin:0 auto 6px;font-size:.82rem;color:var(--muted)}
+.hint{max-width:780px;margin:6px auto 0;font-size:.75rem;color:var(--muted);text-align:center}
+
+@media(max-width:760px){
+  aside{position:fixed;inset:0 auto 0 0;z-index:5;transform:translateX(-100%);transition:transform .2s}
+  aside.open{transform:none}
+  #menu{display:inline-block}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside id="side">
+  <div class="brand"><div class="cube"><i></i></div><b>BloxAI</b></div>
+  <button class="btn main" id="newc">+ Nouveau chat</button>
+  <div id="list"></div>
+  <div class="acct">
+    <div id="who"></div>
+    <div id="gbtn"></div>
+    <button class="btn" id="theme">Thème clair / sombre</button>
+  </div>
+</aside>
+
+<main>
+  <header>
+    <button class="btn" id="menu">Historique</button>
+    <select id="mode" aria-label="Spécialité">
+      <option value="script">Scripter Luau</option>
+      <option value="ui">Créateur de GUI</option>
+      <option value="model">Modèles 3D et imports</option>
+      <option value="debug">Débogage</option>
+      <option value="learn">Apprendre</option>
+    </select>
+    <span class="sp"></span>
+    <button class="btn" id="export">Exporter</button>
+  </header>
+  <div id="chat"><div class="wrap" id="wrap"></div></div>
+  <footer>
+    <div id="file"></div>
+    <div class="box">
+      <button class="ic" id="attach" title="Joindre un fichier texte (.lua, .obj, .gltf, .json, .rbxmx)">+</button>
+      <input type="file" id="fin" hidden accept=".lua,.luau,.txt,.obj,.gltf,.json,.rbxmx,.xml,.mtl">
+      <textarea id="input" rows="1" placeholder="Décris ce que tu veux créer dans Roblox…" aria-label="Message"></textarea>
+      <button class="ic" id="send" aria-label="Envoyer">➤</button>
+    </div>
+    <p class="hint">Entrée pour envoyer, Maj+Entrée pour une ligne. Vérifie toujours le code dans Studio avant de publier.</p>
+  </footer>
+</main>
+</div>
+
+<script>
+const API = "https://prexzyapis.com/ai/askgpt5";
+const GOOGLE_CLIENT_ID = "COLLE_TON_CLIENT_ID.apps.googleusercontent.com";
+const MAX_FILE = 2500; // l'API reçoit le texte dans l'URL : fichiers courts seulement
+
+const BASE = "Tu es BloxAI, expert Roblox et Roblox Studio. Tu réponds en français. Règles : écris du Luau moderne (types optionnels, task.wait/task.spawn, jamais wait/spawn/delay), utilise game:GetService, sépare clairement client et serveur, valide TOUT ce qui vient d'un RemoteEvent côté serveur, entoure DataStore et HTTP de pcall avec réessais. Indique toujours OÙ placer chaque script (ServerScriptService, StarterPlayerScripts, StarterGui, ReplicatedStorage, ModuleScript…) et le type (Script, LocalScript, ModuleScript). Donne du code complet, sans '...'. N'invente aucune API : si tu n'es pas sûr, dis-le. Termine par une courte liste de tests à faire dans Studio. ";
+const MODES = {
+  script: BASE + "Spécialité : systèmes de gameplay (inventaire, boutiques, combat, sauvegarde, leaderboards, PathfindingService, TweenService, ProfileService-like). Propose une architecture propre avec ModuleScripts.",
+  ui: BASE + "Spécialité : interfaces Roblox. Crée les GUI en code (ScreenGui, Frame, UICorner, UIListLayout, UIPadding, UIStroke, UIGradient, UIScale), en Scale plutôt qu'en Offset, adaptées mobile et PC, avec animations TweenService et un design soigné, jamais un look générique. Donne un LocalScript qui construit toute l'interface.",
+  model: BASE + "Spécialité : assets et formats 3D. Explique l'import OBJ, FBX, GLTF dans Studio (Asset Manager / 3D Importer), limites de triangles, échelle, pivots, textures, MeshPart et SurfaceAppearance, collision fidelity, fichiers .rbxm et .rbxmx (le .rbxmx est du XML lisible), création de modèles par script et plugins Studio, Open Cloud et Asset API. Si un fichier est joint, analyse-le (structure, problèmes, corrections).",
+  debug: BASE + "Spécialité : trouver et corriger les bugs. Lis le code fourni, explique la cause réelle (timing, réplication, nil, FilterEnabled, mauvais contexte client/serveur, fuites de connexions), puis donne le code corrigé complet.",
+  learn: BASE + "Spécialité : enseigner. Explique simplement avec une analogie, un exemple Roblox concret, puis un mini-exercice. Va du plus simple au plus avancé."
+};
+const IDEAS = [
+  ["Boutique avec argent", "Crée un système de boutique complet : argent du joueur sauvegardé avec DataStore, items achetables, et une interface propre."],
+  ["GUI de menu principal", "Crée un menu principal moderne en code (boutons Jouer, Réglages, Crédits) avec animations Tween et adapté au mobile."],
+  ["Importer un modèle GLTF", "Explique pas à pas comment importer un modèle GLTF/OBJ dans Roblox Studio et l'optimiser pour un jeu mobile."],
+  ["Corriger mon script", "Je vais te coller un script qui bug : trouve la cause et donne la version corrigée."],
+  ["Système d'armes", "Crée un système d'arme (clic pour tirer) sécurisé côté serveur avec cooldown et dégâts."],
+  ["Générer un modèle par code", "Écris un script qui génère une maison simple avec des Parts, tout en Luau, et explique comment la transformer en modèle."]
+];
+
+const $ = id => document.getElementById(id);
+const wrap=$("wrap"),chat=$("chat"),input=$("input"),send=$("send"),mode=$("mode");
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+let user=null; try{user=JSON.parse(store.get("blox_user")||"null")}catch(e){}
+let convs=[],cur=null,busy=false,attached=null;
+const KEY=()=>"blox_convs_"+(user?user.sub:"local");
+const save=()=>store.set(KEY(),JSON.stringify(convs));
+
+// ---------- Markdown léger ----------
+function inline(t){return esc(t).replace(/`([^`\n]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")}
+function md(text){
+  return text.split("```").map((p,i)=>{
+    if(i%2){
+      const nl=p.indexOf("\n"),lang=nl>-1?p.slice(0,nl).trim():"",code=nl>-1?p.slice(nl+1):p;
+      return `<pre><div class="bar"><span>${esc(lang)||"code"}</span><button data-dl="${esc(lang)}">Télécharger</button><button data-copy>Copier</button></div><code>${esc(code.replace(/\n$/,""))}</code></pre>`;
+    }
+    let out="",ul=false;
+    p.split("\n").forEach(l=>{
+      const li=l.match(/^\s*(?:[-*]|\d+\.)\s+(.*)/),h=l.match(/^#{1,4}\s+(.*)/);
+      if(li){if(!ul){out+="<ul>";ul=true}out+=`<li>${inline(li[1])}</li>`;return}
+      if(ul){out+="</ul>";ul=false}
+      if(h)out+=`<h4>${inline(h[1])}</h4>`;
+      else if(l.trim())out+=`<p>${inline(l)}</p>`;
+    });
+    return out+(ul?"</ul>":"");
+  }).join("");
+}
+
+// ---------- Affichage ----------
+function addMsg(role,text){
+  const m=document.createElement("div");m.className="msg "+role;
+  const b=document.createElement("div");b.className="bubble";
+  if(role==="user")b.textContent=text;else b.innerHTML=md(text);
+  m.appendChild(b);
+  if(role==="ai")m.insertAdjacentHTML("beforeend",'<div class="tools"><button data-act="copy">Copier</button><button data-act="redo">Régénérer</button></div>');
+  wrap.appendChild(m);chat.scrollTop=chat.scrollHeight;return m;
+}
+function showEmpty(){
+  wrap.innerHTML='<div class="empty"><h2>Qu\'est-ce qu\'on construit ?</h2><p>Scripts Luau, interfaces, imports de modèles OBJ, GLTF ou RBXM : décris ton idée pour Roblox Studio.</p><div class="cards"></div></div>';
+  IDEAS.forEach(([t,p])=>{
+    const c=document.createElement("button");c.className="card";
+    c.innerHTML=`<b>${esc(t)}</b><small>${esc(p.slice(0,62))}…</small>`;
+    c.onclick=()=>ask(p);wrap.querySelector(".cards").appendChild(c);
+  });
+}
+function renderChat(){
+  wrap.innerHTML="";
+  if(!cur||!cur.history.length)return showEmpty();
+  cur.history.forEach(h=>addMsg(h.role,h.text));
+}
+function renderList(){
+  const l=$("list");l.innerHTML="";
+  if(!convs.length){l.innerHTML='<p class="nolist">Aucune conversation pour le moment.</p>';return}
+  convs.slice().sort((a,b)=>b.t-a.t).forEach(c=>{
+    const d=document.createElement("div");d.className="item"+(cur&&c.id===cur.id?" on":"");
+    d.innerHTML=`<span>${esc(c.title)}</span><button title="Supprimer" aria-label="Supprimer">×</button>`;
+    d.onclick=()=>{cur=c;mode.value=c.mode;renderChat();renderList();$("side").classList.remove("open")};
+    d.querySelector("button").onclick=e=>{e.stopPropagation();convs=convs.filter(x=>x!==c);if(cur===c)cur=null;save();renderChat();renderList()};
+    l.appendChild(d);
+  });
+}
+function newConv(){cur=null;renderChat();renderList();$("side").classList.remove("open");input.focus()}
+
+// ---------- Envoi ----------
+async function ask(text,redo){
+  if(busy||!text.trim())return;
+  if(!cur){cur={id:Date.now()+"",title:text.slice(0,40),state:"",history:[],mode:mode.value,t:Date.now()};convs.push(cur);wrap.innerHTML=""}
+  busy=true;send.disabled=true;
+  let shown=text;
+  if(!redo){
+    if(attached){text+=`\n\n[Fichier joint : ${attached.name}]\n${attached.body}`;shown+=`\n📎 ${attached.name}`;attached=null;$("file").textContent=""}
+    cur.history.push({role:"user",text:shown,raw:text});addMsg("user",shown);
+  }
+  const h=document.createElement("div");h.className="msg ai";
+  h.innerHTML='<div class="bubble dots"><span></span><span></span><span></span></div>';wrap.appendChild(h);chat.scrollTop=chat.scrollHeight;
+  const raw=redo?text:cur.history[cur.history.length-1].raw;
+  let prompt=raw;
+  if(!cur.state)prompt=`INSTRUCTIONS : ${MODES[cur.mode]}\n\nDemande : ${raw}`;
+  let url=`${API}?prompt=${encodeURIComponent(prompt)}`;
+  if(cur.state)url+=`&state=${encodeURIComponent(cur.state)}`;
+  try{
+    const r=await fetch(url);
+    if(!r.ok)throw new Error("le serveur a répondu "+r.status);
+    const d=await r.json();
+    if(!(d.status&&d.response))throw new Error("réponse vide de l'API");
+    if(d.state)cur.state=d.state;
+    cur.history.push({role:"ai",text:d.response});cur.t=Date.now();
+    h.remove();addMsg("ai",d.response);
+  }catch(e){
+    h.innerHTML=`<div class="bubble err">Erreur : ${esc(e.message)}. Si ton message ou ton fichier est long, raccourcis-le, puis clique sur Régénérer.</div><div class="tools"><button data-act="redo">Régénérer</button></div>`;
+  }
+  busy=false;send.disabled=false;save();renderList();input.focus();
+}
+function submit(){const t=input.value.trim();if(!t)return;input.value="";input.style.height="auto";ask(t)}
+
+// ---------- Événements ----------
+send.onclick=submit;
+input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit()}});
+input.addEventListener("input",()=>{input.style.height="auto";input.style.height=input.scrollHeight+"px"});
+$("newc").onclick=newConv;
+$("menu").onclick=()=>$("side").classList.toggle("open");
+mode.onchange=()=>{if(cur&&cur.history.length)newConv()};
+$("attach").onclick=()=>$("fin").click();
+$("fin").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    let body=String(r.result),note="";
+    if(body.length>MAX_FILE){body=body.slice(0,MAX_FILE);note=` (coupé à ${MAX_FILE} caractères)`}
+    attached={name:f.name,body};$("file").textContent=`Fichier prêt : ${f.name}${note}`;
+  };
+  r.onerror=()=>$("file").textContent="Impossible de lire ce fichier. Les .rbxm binaires ne sont pas lisibles : exporte en .rbxmx.";
+  r.readAsText(f);e.target.value="";
+};
+wrap.addEventListener("click",e=>{
+  const c=e.target.closest("[data-copy]");
+  if(c){navigator.clipboard.writeText(c.closest("pre").querySelector("code").textContent);c.textContent="Copié";setTimeout(()=>c.textContent="Copier",1300);return}
+  const dl=e.target.closest("[data-dl]");
+  if(dl){
+    const l=dl.dataset.dl.toLowerCase(),ext=/lua/.test(l)?"lua":l==="json"?"json":l==="xml"?"xml":"txt";
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([dl.closest("pre").querySelector("code").textContent]));a.download="bloxai."+ext;a.click();return;
+  }
+  const a=e.target.closest("[data-act]");if(!a)return;
+  const m=a.closest(".msg");
+  if(a.dataset.act==="copy"){navigator.clipboard.writeText(m.querySelector(".bubble").innerText);a.textContent="Copié";setTimeout(()=>a.textContent="Copier",1300)}
+  else if(!busy&&cur){
+    if(cur.history.length&&cur.history[cur.history.length-1].role==="ai")cur.history.pop();
+    m.remove();
+    const lu=[...cur.history].reverse().find(x=>x.role==="user");
+    if(lu)ask(lu.raw,true);
+  }
+});
+$("export").onclick=()=>{
+  if(!cur)return;
+  const t=cur.history.map(h=>(h.role==="user"?"Moi : ":"BloxAI : ")+h.text).join("\n\n---\n\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t]));a.download="bloxai-chat.txt";a.click();
+};
+$("theme").onclick=()=>{const l=document.documentElement.classList.toggle("light");store.set("blox_theme",l?"light":"dark")};
+
+// ---------- Compte Google ----------
+function loadUser(){
+  convs=[];cur=null;
+  try{convs=JSON.parse(store.get(KEY())||"[]")}catch(e){}
+  renderChat();renderList();showUser();
+}
+function showUser(){
+  const w=$("who");
+  if(user){
+    w.innerHTML=`<div class="row"><img src="${esc(user.picture||"")}" width="26" height="26" alt=""><span>${esc(user.name||"")}</span></div><button class="btn" id="out" style="margin-top:6px">Déconnexion</button>`;
+    $("gbtn").style.display="none";
+    $("out").onclick=()=>{user=null;try{localStorage.removeItem("blox_user")}catch(e){}$("gbtn").style.display="";loadUser()};
+  }else w.innerHTML='<span style="color:var(--muted)">Non connecté : historique gardé sur cet appareil.</span>';
+}
+function onGoogle(r){
+  try{
+    const b=r.credential.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");
+    const p=JSON.parse(decodeURIComponent(escape(atob(b))));
+    user={sub:p.sub,name:p.name,picture:p.picture};store.set("blox_user",JSON.stringify(user));loadUser();
+  }catch(e){console.error(e)}
+}
+function initGoogle(){
+  if(GOOGLE_CLIENT_ID.startsWith("COLLE_")){$("gbtn").style.display="none";return}
+  if(!window.google||!google.accounts)return setTimeout(initGoogle,300);
+  google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:onGoogle});
+  google.accounts.id.renderButton($("gbtn"),{theme:"outline",size:"medium",locale:"fr"});
+}
+
+if(store.get("blox_theme")==="light")document.documentElement.classList.add("light");
+loadUser();initGoogle();
+</script>
+</body>
+</html>
